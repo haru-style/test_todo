@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>일정 — 시안 1 미니멀</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+button,h2{white-space:nowrap}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#fafafa;color:#1a1a1a;font-size:14px}
+button,input,select{font:inherit}
+:root{--a:#2f6bff;--line:#ececec}
+.login{min-height:100vh;display:grid;place-items:center}
+.card{width:360px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:40px;display:flex;flex-direction:column;gap:16px}
+.card h1{font-size:24px;font-weight:700}.card h1 span{color:var(--a)}
+.card p{color:#888}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#555}
+input,select{border:1px solid #ddd;border-radius:8px;padding:10px 12px;outline:none}
+input:focus,select:focus{border-color:var(--a)}
+.btn{background:var(--a);color:#fff;border:0;border-radius:8px;padding:11px;cursor:pointer;font-weight:600}
+.ghost{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+.sub{text-align:center;font-size:13px}.sub a{color:var(--a)}
+header{display:flex;align-items:center;gap:12px;padding:20px 40px;border-bottom:1px solid var(--line);background:#fff}
+header h2{font-size:20px;min-width:130px}
+.logo{font-weight:700;margin-right:24px}.logo span{color:var(--a)}
+.user{margin-left:auto;color:#666}
+main{display:grid;grid-template-columns:1fr 320px;height:calc(100vh - 73px)}
+.cal{padding:24px 40px;display:flex;flex-direction:column}
+.dow,#grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.dow div{padding:8px;color:#999;font-size:12px}.dow div:first-child{color:#e5484d}
+#grid{flex:1;grid-auto-rows:1fr;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+#grid>*{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.day{background:#fff;text-align:left;padding:8px;cursor:pointer;display:flex;flex-direction:column;gap:3px;overflow:hidden;border:0}
+.day:hover{background:#f5f8ff}
+.num{font-size:13px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%}
+.today .num{background:var(--a);color:#fff}
+.sel{box-shadow:inset 0 0 0 2px var(--a)}
+.tag{font-size:11px;padding:1px 6px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.work{--c:#2f6bff}.personal{--c:#12a594}.health{--c:#e5484d}.study{--c:#8e4ec6}
+.tag{background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c)}
+aside{border-left:1px solid var(--line);background:#fff;padding:24px;display:flex;flex-direction:column;gap:16px}
+aside h3{font-size:16px}
+#list{list-style:none;padding:0;display:flex;flex-direction:column;gap:10px;flex:1}
+#list li{border-left:3px solid var(--c);padding:6px 12px;display:grid;gap:2px}
+#list time{font-size:12px;color:#888}#list small{color:var(--c);font-size:11px}
+#list .empty{border:0;color:#aaa}
+dialog{margin:auto;border:0;border-radius:12px;padding:0;box-shadow:0 10px 40px #0002}
+dialog::backdrop{background:#0004}
+dialog form{width:380px;padding:28px;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:8px;justify-content:flex-end}
+</style>
+</head>
+<body>
+<section id="login" class="login">
+  <form class="card" onsubmit="event.preventDefault();show(true)">
+    <h1>일정<span>.</span></h1>
+    <p>로그인하고 오늘의 일정을 확인하세요</p>
+    <label>이메일<input type="email" placeholder="name@example.com"></label>
+    <label>비밀번호<input type="password" placeholder="비밀번호 입력"></label>
+    <button class="btn">로그인</button>
+    <p class="sub">계정이 없으신가요? <a href="#">회원가입</a></p>
+  </form>
+</section>
+
+<section id="app" hidden>
+  <header>
+    <div class="logo">일정<span>.</span></div>
+    <button class="ghost" onclick="move(-1)" aria-label="이전 달">‹</button>
+    <h2 id="title"></h2>
+    <button class="ghost" onclick="move(1)" aria-label="다음 달">›</button>
+    <button class="ghost" onclick="goToday()">오늘</button>
+    <span class="user">김하늘님</span>
+    <button class="ghost" onclick="show(false)">로그아웃</button>
+  </header>
+  <main>
+    <div class="cal">
+      <div class="dow"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+      <div id="grid"></div>
+    </div>
+    <aside>
+      <h3 id="selDate"></h3>
+      <ul id="list"></ul>
+      <button class="btn" onclick="modal.showModal()">+ 새 일정</button>
+    </aside>
+  </main>
+</section>
+
+<dialog id="modal">
+  <form method="dialog">
+    <h3>새 일정</h3>
+    <label>제목<input placeholder="예: 팀 회의"></label>
+    <label>날짜<input type="date" value="2026-12-12"></label>
+    <label>시간<input type="time" value="09:00"></label>
+    <label>카테고리<select><option>업무</option><option>개인</option><option>건강</option><option>공부</option></select></label>
+    <div class="row"><button class="ghost" value="cancel">취소</button><button class="btn">저장</button></div>
+  </form>
+</dialog>
+
+<script>
+// shortcut: 더미 데이터와 innerHTML 사용, 실제 사용자 입력을 받을 때는 이스케이프 처리 필요
+const CAT={work:"업무",personal:"개인",health:"건강",study:"공부"};
+const EV={
+  "2026-11-28":[["14:00","친구 결혼식","personal"]],
+  "2026-12-01":[["09:30","주간 업무 계획","work"]],
+  "2026-12-03":[["10:00","팀 회의","work"],["19:00","요가 수업","health"]],
+  "2026-12-07":[["20:00","영어 스터디","study"]],
+  "2026-12-09":[["15:00","치과 예약","health"]],
+  "2026-12-12":[["09:00","디자인 시안 검토","work"],["12:30","점심 약속 (민지)","personal"],["18:00","헬스장","health"]],
+  "2026-12-15":[["11:00","분기 보고서 마감","work"]],
+  "2026-12-18":[["19:30","가족 저녁 식사","personal"]],
+  "2026-12-21":[["20:00","영어 스터디","study"]],
+  "2026-12-24":[["18:00","크리스마스 이브 파티","personal"]],
+  "2026-12-31":[["22:00","송년회","personal"],["10:00","연말 정산 서류","work"]],
+  "2027-01-05":[["10:00","신년 킥오프","work"]]
+};
+const TODAY="2026-12-12";
+let y=2026,m=11,sel=TODAY;
+const $=s=>document.querySelector(s);
+const key=(y,m,d)=>`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+function render(){
+  $("#title").textContent=`${y}년 ${m+1}월`;
+  const g=$("#grid");g.innerHTML="";
+  const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
+  for(let i=0;i<first;i++)g.append(document.createElement("div"));
+  for(let d=1;d<=n;d++){
+    const k=key(y,m,d),c=document.createElement("button");
+    c.className="day"+(k===sel?" sel":"")+(k===TODAY?" today":"");
+    c.innerHTML=`<span class="num">${d}</span>`+(EV[k]||[]).map(e=>`<span class="tag ${e[2]}">${e[1]}</span>`).join("");
+    c.onclick=()=>{sel=k;render()};
+    g.append(c);
+  }
+  for(let i=(first+n)%7;i&&i<7;i++)g.append(document.createElement("div"));
+  const [sy,sm,sd]=sel.split("-").map(Number);
+  $("#selDate").textContent=`${sm}월 ${sd}일 (${"일월화수목금토"[new Date(sy,sm-1,sd).getDay()]})`;
+  const list=(EV[sel]||[]).slice().sort();
+  $("#list").innerHTML=list.length?list.map(e=>`<li class="${e[2]}"><time>${e[0]}</time><b>${e[1]}</b><small>${CAT[e[2]]}</small></li>`).join(""):`<li class="empty">일정이 없습니다</li>`;
+}
+function move(s){m+=s;if(m<0){m=11;y--}if(m>11){m=0;y++}render()}
+function goToday(){y=2026;m=11;sel=TODAY;render()}
+function show(on){$("#login").hidden=on;$("#app").hidden=!on}
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>일정 — 시안 2 다크 글래스</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+button,h2{white-space:nowrap}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#e8e8f0;font-size:14px;min-height:100vh;
+  background:radial-gradient(circle at 15% 20%,#5b2bd6 0,transparent 40%),radial-gradient(circle at 85% 80%,#0a8fb8 0,transparent 45%),#0b0b14}
+button,input,select{font:inherit;color:inherit}
+.glass{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(20px);border-radius:20px}
+.login{min-height:100vh;display:grid;place-items:center}
+.card{width:380px;padding:44px;display:flex;flex-direction:column;gap:18px}
+.card h1{font-size:28px;background:linear-gradient(90deg,#b69cff,#5ee7ff);-webkit-background-clip:text;color:transparent}
+.card p{color:#9a9ab0}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#a8a8c0}
+input,select{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:12px 14px;outline:none}
+input:focus,select:focus{border-color:#8b6cff;box-shadow:0 0 0 3px rgba(139,108,255,.25)}
+select option{background:#1a1a2a}
+.btn{background:linear-gradient(90deg,#7b5cff,#22c1ee);border:0;border-radius:12px;padding:12px;cursor:pointer;font-weight:700;color:#fff;box-shadow:0 6px 24px rgba(123,92,255,.4)}
+.ghost{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:7px 13px;cursor:pointer}
+.ghost:hover{background:rgba(255,255,255,.15)}
+.sub{text-align:center;font-size:13px}.sub a{color:#5ee7ff}
+#app{display:grid;grid-template-columns:300px 1fr;gap:20px;padding:20px;height:100vh}
+aside{padding:28px;display:flex;flex-direction:column;gap:18px}
+.logo{font-weight:800;font-size:18px;background:linear-gradient(90deg,#b69cff,#5ee7ff);-webkit-background-clip:text;color:transparent}
+.bigday{font-size:64px;font-weight:800;line-height:1}
+#selDate{color:#a8a8c0;font-weight:500}
+#list{list-style:none;padding:0;display:flex;flex-direction:column;gap:10px;flex:1;overflow:auto}
+#list li{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);display:grid;gap:3px;border-left:3px solid var(--c);box-shadow:-6px 0 18px -8px var(--c)}
+#list time{font-size:12px;color:#9a9ab0}#list small{color:var(--c);font-size:11px}
+#list .empty{border:0;box-shadow:none;color:#777}
+.user{display:flex;align-items:center;gap:10px;color:#a8a8c0}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#7b5cff,#22c1ee);display:grid;place-items:center;color:#fff;font-weight:700}
+.user .ghost{margin-left:auto}
+.cal{padding:24px 28px;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.top h2{font-size:24px;margin-right:auto}
+.dow,#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.dow div{padding:4px 10px;color:#777790;font-size:12px}.dow div:first-child{color:#ff6b9a}
+#grid{flex:1;grid-auto-rows:1fr;margin-top:6px}
+.day{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:14px;text-align:left;padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;gap:4px;overflow:hidden;transition:.15s}
+.day:hover{background:rgba(255,255,255,.08)}
+.num{font-size:13px;color:#c8c8dc}
+.today{border-color:#5ee7ff}.today .num{color:#5ee7ff;font-weight:700}
+.sel{background:rgba(139,108,255,.18);border-color:#8b6cff;box-shadow:0 0 20px rgba(139,108,255,.35)}
+.work{--c:#8b6cff}.personal{--c:#3ee6b0}.health{--c:#ff6b9a}.study{--c:#ffc857}
+.tag{font-size:11px;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d8d8e8}
+.tag::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+dialog{margin:auto;padding:0;color:inherit;background:rgba(25,25,40,.85)}
+dialog::backdrop{background:rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+dialog form{width:400px;padding:30px;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:8px;justify-content:flex-end}
+</style>
+</head>
+<body>
+<section id="login" class="login">
+  <form class="card glass" onsubmit="event.preventDefault();show(true)">
+    <h1>Daylight 일정</h1>
+    <p>다시 오신 것을 환영합니다 ✦</p>
+    <label>이메일<input type="email" placeholder="name@example.com"></label>
+    <label>비밀번호<input type="password" placeholder="비밀번호 입력"></label>
+    <button class="btn">로그인</button>
+    <p class="sub">처음이신가요? <a href="#">회원가입</a></p>
+  </form>
+</section>
+
+<section id="app" hidden>
+  <aside class="glass">
+    <div class="logo">Daylight 일정</div>
+    <div><div class="bigday" id="bigDay"></div><h3 id="selDate"></h3></div>
+    <ul id="list"></ul>
+    <button class="btn" onclick="modal.showModal()">+ 새 일정</button>
+    <div class="user"><div class="avatar">김</div>김하늘님<button class="ghost" onclick="show(false)">로그아웃</button></div>
+  </aside>
+  <div class="cal glass">
+    <div class="top">
+      <h2 id="title"></h2>
+      <button class="ghost" onclick="move(-1)" aria-label="이전 달">‹</button>
+      <button class="ghost" onclick="goToday()">오늘</button>
+      <button class="ghost" onclick="move(1)" aria-label="다음 달">›</button>
+    </div>
+    <div class="dow"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+    <div id="grid"></div>
+  </div>
+</section>
+
+<dialog id="modal" class="glass">
+  <form method="dialog">
+    <h3>새 일정</h3>
+    <label>제목<input placeholder="예: 팀 회의"></label>
+    <label>날짜<input type="date" value="2026-12-12"></label>
+    <label>시간<input type="time" value="09:00"></label>
+    <label>카테고리<select><option>업무</option><option>개인</option><option>건강</option><option>공부</option></select></label>
+    <div class="row"><button class="ghost" value="cancel">취소</button><button class="btn">저장</button></div>
+  </form>
+</dialog>
+
+<script>
+// shortcut: 더미 데이터와 innerHTML 사용, 실제 사용자 입력을 받을 때는 이스케이프 처리 필요
+const CAT={work:"업무",personal:"개인",health:"건강",study:"공부"};
+const EV={
+  "2026-11-28":[["14:00","친구 결혼식","personal"]],
+  "2026-12-01":[["09:30","주간 업무 계획","work"]],
+  "2026-12-03":[["10:00","팀 회의","work"],["19:00","요가 수업","health"]],
+  "2026-12-07":[["20:00","영어 스터디","study"]],
+  "2026-12-09":[["15:00","치과 예약","health"]],
+  "2026-12-12":[["09:00","디자인 시안 검토","work"],["12:30","점심 약속 (민지)","personal"],["18:00","헬스장","health"]],
+  "2026-12-15":[["11:00","분기 보고서 마감","work"]],
+  "2026-12-18":[["19:30","가족 저녁 식사","personal"]],
+  "2026-12-21":[["20:00","영어 스터디","study"]],
+  "2026-12-24":[["18:00","크리스마스 이브 파티","personal"]],
+  "2026-12-31":[["22:00","송년회","personal"],["10:00","연말 정산 서류","work"]],
+  "2027-01-05":[["10:00","신년 킥오프","work"]]
+};
+const TODAY="2026-12-12";
+let y=2026,m=11,sel=TODAY;
+const $=s=>document.querySelector(s);
+const key=(y,m,d)=>`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+function render(){
+  $("#title").textContent=`${y}년 ${m+1}월`;
+  const g=$("#grid");g.innerHTML="";
+  const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
+  for(let i=0;i<first;i++)g.append(document.createElement("div"));
+  for(let d=1;d<=n;d++){
+    const k=key(y,m,d),c=document.createElement("button");
+    c.className="day"+(k===sel?" sel":"")+(k===TODAY?" today":"");
+    c.innerHTML=`<span class="num">${d}</span>`+(EV[k]||[]).map(e=>`<span class="tag ${e[2]}">${e[1]}</span>`).join("");
+    c.onclick=()=>{sel=k;render()};
+    g.append(c);
+  }
+  const [sy,sm,sd]=sel.split("-").map(Number);
+  $("#bigDay").textContent=sd;
+  $("#selDate").textContent=`${sy}년 ${sm}월 · ${"일월화수목금토"[new Date(sy,sm-1,sd).getDay()]}요일`;
+  const list=(EV[sel]||[]).slice().sort();
+  $("#list").innerHTML=list.length?list.map(e=>`<li class="${e[2]}"><time>${e[0]}</time><b>${e[1]}</b><small>${CAT[e[2]]}</small></li>`).join(""):`<li class="empty">일정이 없습니다</li>`;
+}
+function move(s){m+=s;if(m<0){m=11;y--}if(m>11){m=0;y++}render()}
+function goToday(){y=2026;m=11;sel=TODAY;render()}
+function show(on){$("#login").hidden=on;$("#app").hidden=!on}
+render();
+</script>
+</body>
+</html>
